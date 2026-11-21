@@ -1,0 +1,742 @@
+
+# ============================================================
+# UPI AND DIGITAL PAYMENT FRAUD ANOMALY DETECTION SYSTEM
+# B.TECH PYTHON PROJECT
+# ============================================================
+
+import pandas as pd
+import numpy as np
+import random
+import os
+
+# ============================================================
+# 1. DATASET CREATION
+# ============================================================
+
+def create_dataset():
+
+    np.random.seed(42)
+    random.seed(42)
+
+    records = []
+
+    transaction_types = [
+        "P2P", "P2M", "Bill Payment", "Recharge"
+    ]
+
+    devices = ["Android", "iOS", "Web"]
+
+    locations = [
+        "Delhi", "Mumbai", "Ghaziabad",
+        "Pune", "Jaipur"
+    ]
+
+    for i in range(1, 121):
+
+        fraud = int(i % 11 == 0 or i % 17 == 0)
+
+        amount = float(np.random.randint(100, 5000))
+        hour = int(np.random.randint(6, 23))
+        device = random.choice(devices)
+        location = random.choice(locations)
+        failed = int(np.random.randint(0, 2))
+
+        if fraud:
+
+            amount = float(np.random.randint(18000, 65000))
+            hour = int(np.random.randint(0, 5))
+
+            if i % 2 == 0:
+                device = "Unknown"
+
+            if i % 3 == 0:
+                location = "Unrecognized"
+
+            failed = int(np.random.randint(2, 5))
+
+        records.append({
+
+            "transaction_id": f"UPI{i:04d}",
+            "sender_id": f"USER{np.random.randint(1, 31):03d}",
+            "receiver_id": f"MER{np.random.randint(1, 26):03d}",
+            "amount": amount,
+            "transaction_type": random.choice(transaction_types),
+            "hour": hour,
+            "device": device,
+            "location": location,
+            "status": random.choice(
+                ["SUCCESS", "SUCCESS", "SUCCESS", "FAILED"]
+            ),
+            "failed_attempts": failed,
+            "is_fraud": fraud
+
+        })
+
+    df = pd.DataFrame(records)
+
+    df.to_csv("upi_transactions.csv", index=False)
+
+    print("\n[+] Dataset created successfully!")
+    print("[+] Total records:", len(df))
+
+    return df
+
+
+# ============================================================
+# 2. LOAD DATASET
+# ============================================================
+
+def load_dataset():
+
+    if not os.path.exists("upi_transactions.csv"):
+        return create_dataset()
+
+    df = pd.read_csv("upi_transactions.csv")
+
+    required_columns = [
+        "transaction_id", "sender_id", "receiver_id",
+        "amount", "transaction_type", "hour",
+        "device", "location", "status",
+        "failed_attempts", "is_fraud"
+    ]
+
+    if not all(column in df.columns for column in required_columns):
+        raise ValueError("Dataset structure is invalid.")
+
+    df["amount"] = pd.to_numeric(
+        df["amount"], errors="coerce"
+    ).fillna(0)
+
+    df["hour"] = pd.to_numeric(
+        df["hour"], errors="coerce"
+    ).fillna(12).astype(int)
+
+    df["failed_attempts"] = pd.to_numeric(
+        df["failed_attempts"], errors="coerce"
+    ).fillna(0).astype(int)
+
+    df["is_fraud"] = pd.to_numeric(
+        df["is_fraud"], errors="coerce"
+    ).fillna(0).astype(int)
+
+    return df
+
+
+# ============================================================
+# 3. FRAUD DETECTION ENGINE
+# ============================================================
+
+def calculate_risk_score(row):
+
+    score = 0
+
+    amount = float(row["amount"])
+    hour = int(row["hour"])
+    device = str(row["device"]).lower()
+    location = str(row["location"]).lower()
+    failed = int(row["failed_attempts"])
+
+    if amount >= 25000:
+        score += 30
+
+    elif amount >= 10000:
+        score += 15
+
+    if 0 <= hour <= 4:
+        score += 20
+
+    if device in ["unknown", "unrecognized"]:
+        score += 20
+
+    if location in ["unknown", "unrecognized"]:
+        score += 15
+
+    if failed >= 3:
+        score += 15
+
+    elif failed == 2:
+        score += 8
+
+    return min(score, 100)
+
+
+def classify_transaction(score):
+
+    if score >= 60:
+        return "Potential Fraud"
+
+    elif score >= 30:
+        return "Suspicious"
+
+    else:
+        return "Normal"
+
+
+def detect_fraud(df):
+
+    result = df.copy()
+
+    result["risk_score"] = result.apply(
+        calculate_risk_score,
+        axis=1
+    )
+
+    result["risk_category"] = result["risk_score"].apply(
+        classify_transaction
+    )
+
+    return result
+
+
+# ============================================================
+# 4. NUMPY IMPLEMENTATION
+# ============================================================
+
+def perform_numpy_analysis(df):
+
+    print("\n========== NUMPY ANALYSIS ==========")
+
+    amounts = np.array(df["amount"], dtype=float)
+
+    # 1D Array
+    print("\nOne Dimensional Array:")
+    print(amounts[:10])
+
+    # 2D Array
+    matrix = df[
+        ["amount", "hour"]
+    ].to_numpy(dtype=float)
+
+    print("\nTwo Dimensional Array:")
+    print(matrix[:5])
+
+    # Indexing
+    print("\nFirst Transaction Amount:")
+    print(amounts[0])
+
+    # Slicing
+    print("\nFirst Five Amounts:")
+    print(amounts[:5])
+
+    # Statistical Operations
+    print("\nTotal Amount:", np.sum(amounts))
+
+    print("Average Amount:", np.mean(amounts))
+
+    print("Maximum Amount:", np.max(amounts))
+
+    print("Minimum Amount:", np.min(amounts))
+
+    print("Standard Deviation:", np.std(amounts))
+
+
+# ============================================================
+# 5. PANDAS DATA ANALYSIS
+# ============================================================
+
+def perform_pandas_analysis(df):
+
+    print("\n========== PANDAS ANALYSIS ==========")
+
+    print("\nDataset Information:")
+    print(df.info())
+
+    print("\nFirst Five Records:")
+    print(df.head())
+
+    print("\nSelected Columns:")
+    print(df[["transaction_id", "amount", "status"]].head())
+
+    print("\nHighest Transaction Amounts:")
+
+    print(
+        df.sort_values(
+            by="amount",
+            ascending=False
+        ).head(5)
+    )
+
+    print("\nTransactions Grouped By Type:")
+
+    print(
+        df.groupby("transaction_type")["amount"].agg(
+            ["count", "mean", "sum"]
+        )
+    )
+
+    print("\nMissing Values:")
+
+    print(df.isnull().sum())
+
+
+# ============================================================
+# 6. COMPLETE FRAUD SUMMARY
+# ============================================================
+
+def generate_summary(df):
+
+    analyzed = detect_fraud(df)
+
+    total = len(analyzed)
+
+    normal = int(
+        (analyzed["risk_category"] == "Normal").sum()
+    )
+
+    suspicious = int(
+        (analyzed["risk_category"] == "Suspicious").sum()
+    )
+
+    fraud = int(
+        (analyzed["risk_category"] == "Potential Fraud").sum()
+    )
+
+    fraud_percentage = (
+        fraud / total * 100 if total else 0
+    )
+
+    print("\n")
+    print("=" * 65)
+    print("          UPI FRAUD DETECTION SUMMARY REPORT")
+    print("=" * 65)
+
+    print(f"Total Transactions       : {total}")
+    print(f"Normal Transactions      : {normal}")
+    print(f"Suspicious Transactions  : {suspicious}")
+    print(f"Potential Fraud          : {fraud}")
+
+    print(f"Potential Fraud Rate     : {fraud_percentage:.2f}%")
+
+    print(
+        f"Average Transaction      : Rs. {df['amount'].mean():.2f}"
+    )
+
+    print(
+        f"Maximum Transaction      : Rs. {df['amount'].max():.2f}"
+    )
+
+    print("\nRisk Category Distribution:")
+
+    print(
+        analyzed["risk_category"].value_counts()
+    )
+
+    print("\nHighest Risk Transactions:")
+
+    print(
+        analyzed.sort_values(
+            by="risk_score",
+            ascending=False
+        )[
+            [
+                "transaction_id",
+                "amount",
+                "hour",
+                "risk_score",
+                "risk_category"
+            ]
+        ].head(10).to_string(index=False)
+    )
+
+    return analyzed
+
+
+# ============================================================
+# 7. CRUD OPERATIONS
+# ============================================================
+
+def display_transactions(df):
+
+    print("\n========== ALL TRANSACTIONS ==========")
+
+    print(df.to_string(index=False, max_rows=200))
+
+
+def search_transaction(df):
+
+    transaction_id = input(
+        "\nEnter Transaction ID: "
+    ).strip()
+
+    result = df[
+        df["transaction_id"].astype(str) == transaction_id
+    ]
+
+    if result.empty:
+        print("Transaction not found.")
+
+    else:
+        print(result.to_string(index=False))
+
+
+def add_transaction(df):
+
+    print("\n========== ADD TRANSACTION ==========")
+
+    transaction_id = input("Transaction ID: ").strip()
+
+    if transaction_id in df["transaction_id"].astype(str).values:
+        print("Transaction ID already exists.")
+        return df
+
+    try:
+
+        amount = float(input("Amount: "))
+        hour = int(input("Transaction Hour (0-23): "))
+        failed = int(input("Failed Attempts: "))
+
+        if amount < 0 or failed < 0:
+            print("Amount and failed attempts cannot be negative.")
+            return df
+
+        if not 0 <= hour <= 23:
+            print("Hour must be between 0 and 23.")
+            return df
+
+        status = input("Status (SUCCESS/FAILED): ").strip().upper()
+
+        if status not in ["SUCCESS", "FAILED"]:
+            print("Invalid transaction status.")
+            return df
+
+        record = {
+
+            "transaction_id": transaction_id,
+            "sender_id": input("Sender ID: ").strip(),
+            "receiver_id": input("Receiver ID: ").strip(),
+            "amount": amount,
+            "transaction_type": input("Transaction Type: ").strip(),
+            "hour": hour,
+            "device": input("Device: ").strip(),
+            "location": input("Location: ").strip(),
+            "status": status,
+            "failed_attempts": failed,
+            "is_fraud": 0
+
+        }
+
+        df = pd.concat(
+            [df, pd.DataFrame([record])],
+            ignore_index=True
+        )
+
+        df.to_csv("upi_transactions.csv", index=False)
+
+        print("Transaction added successfully!")
+
+    except ValueError:
+        print("Please enter valid numerical values.")
+
+    return df
+
+
+def update_transaction(df):
+
+    transaction_id = input(
+        "\nEnter Transaction ID: "
+    ).strip()
+
+    mask = (
+        df["transaction_id"].astype(str) == transaction_id
+    )
+
+    if not mask.any():
+        print("Transaction not found.")
+        return df
+
+    print("1. Update Amount")
+    print("2. Update Device")
+    print("3. Update Location")
+    print("4. Update Status")
+
+    choice = input("Choose field: ").strip()
+
+    try:
+
+        if choice == "1":
+
+            value = float(input("New Amount: "))
+
+            if value < 0:
+                raise ValueError
+
+            df.loc[mask, "amount"] = value
+
+        elif choice == "2":
+
+            value = input("New Device: ").strip()
+
+            df.loc[mask, "device"] = value
+
+        elif choice == "3":
+
+            value = input("New Location: ").strip()
+
+            df.loc[mask, "location"] = value
+
+        elif choice == "4":
+
+            value = input("New Status: ").strip().upper()
+
+            if value not in ["SUCCESS", "FAILED"]:
+                print("Invalid status.")
+                return df
+
+            df.loc[mask, "status"] = value
+
+        else:
+
+            print("Invalid choice.")
+            return df
+
+        df.to_csv("upi_transactions.csv", index=False)
+
+        print("Transaction updated successfully!")
+
+    except ValueError:
+        print("Invalid input.")
+
+    return df
+
+
+def delete_transaction(df):
+
+    transaction_id = input(
+        "\nEnter Transaction ID: "
+    ).strip()
+
+    mask = (
+        df["transaction_id"].astype(str) == transaction_id
+    )
+
+    if not mask.any():
+
+        print("Transaction not found.")
+
+    else:
+
+        df = df.loc[~mask].reset_index(drop=True)
+
+        df.to_csv("upi_transactions.csv", index=False)
+
+        print("Transaction deleted successfully!")
+
+    return df
+
+
+# ============================================================
+# 8. PYTHON DATA STRUCTURES
+# ============================================================
+
+def demonstrate_data_structures():
+
+    print("\n========== PYTHON DATA STRUCTURES ==========")
+
+    # List
+    amounts = [500, 1000, 2500, 750]
+    amounts.append(1500)
+
+    # Tuple
+    statuses = ("SUCCESS", "FAILED", "PENDING")
+
+    # Set
+    transaction_types = {"P2P", "P2M", "P2P", "Recharge"}
+
+    # Dictionary
+    transaction = {
+        "id": "UPI-DEMO-01",
+        "amount": 1500,
+        "status": "SUCCESS"
+    }
+
+    # Dictionary methods
+    transaction["risk"] = "Normal"
+
+    print("List:", amounts)
+    print("Tuple:", statuses)
+    print("Set:", transaction_types)
+    print("Dictionary:", transaction)
+    print("Dictionary Keys:", list(transaction.keys()))
+    print("Dictionary Values:", list(transaction.values()))
+    print("Dictionary Get:", transaction.get("status"))
+
+
+# ============================================================
+# 9. REPORT GENERATION
+# ============================================================
+
+def export_report(df):
+
+    analyzed = detect_fraud(df)
+
+    analyzed.to_csv(
+        "fraud_analysis_report.csv",
+        index=False
+    )
+
+    with open(
+        "fraud_analysis_report.txt",
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        file.write("UPI FRAUD DETECTION REPORT\n")
+        file.write("=" * 40 + "\n")
+
+        file.write(
+            f"Total Transactions: {len(analyzed)}\n"
+        )
+
+        file.write(
+            f"Potential Fraud: "
+            f"{(analyzed['risk_category'] == 'Potential Fraud').sum()}\n"
+        )
+
+        file.write(
+            f"Suspicious: "
+            f"{(analyzed['risk_category'] == 'Suspicious').sum()}\n"
+        )
+
+        file.write(
+            f"Normal: "
+            f"{(analyzed['risk_category'] == 'Normal').sum()}\n"
+        )
+
+    print("\nReports exported successfully!")
+    print("1. fraud_analysis_report.csv")
+    print("2. fraud_analysis_report.txt")
+
+
+# ============================================================
+# 10. MAIN MENU
+# ============================================================
+
+def main():
+
+    try:
+        df = load_dataset()
+
+    except (FileNotFoundError, ValueError) as error:
+        print("Dataset Error:", error)
+        return
+
+    # Automatically display initial analysis
+    print("\nDataset loaded successfully!")
+
+    print("\nDataset Preview:")
+    print(df.head(5).to_string(index=False))
+
+    generate_summary(df)
+
+    while True:
+
+        print("""
+
+╔══════════════════════════════════════════════════════════╗
+║       UPI & DIGITAL PAYMENT FRAUD DETECTION SYSTEM       ║
+╠══════════════════════════════════════════════════════════╣
+║                                                          ║
+║  1. Display All Transactions                             ║
+║  2. Analyze Fraud Transactions                            ║
+║  3. Search Transaction                                    ║
+║  4. Add New Transaction                                   ║
+║  5. Update Transaction                                    ║
+║  6. Delete Transaction                                    ║
+║  7. Generate Summary Report                               ║
+║  8. Display High-Risk Transactions                        ║
+║  9. NumPy Analysis                                        ║
+║ 10. Pandas Analysis                                       ║
+║ 11. Python Data Structures                                ║
+║ 12. Export Reports                                        ║
+║  0. Exit                                                  ║
+║                                                          ║
+╚══════════════════════════════════════════════════════════╝
+
+""")
+
+        choice = input("Enter Your Choice: ").strip()
+
+        if choice == "1":
+
+            display_transactions(df)
+
+        elif choice == "2":
+
+            analyzed = detect_fraud(df)
+
+            print(
+                analyzed.to_string(index=False)
+            )
+
+        elif choice == "3":
+
+            search_transaction(df)
+
+        elif choice == "4":
+
+            df = add_transaction(df)
+
+        elif choice == "5":
+
+            df = update_transaction(df)
+
+        elif choice == "6":
+
+            df = delete_transaction(df)
+
+        elif choice == "7":
+
+            analyzed = generate_summary(df)
+
+        elif choice == "8":
+
+            analyzed = detect_fraud(df)
+
+            high_risk = analyzed[
+                analyzed["risk_category"] != "Normal"
+            ]
+
+            if high_risk.empty:
+                print("No high-risk transactions found.")
+
+            else:
+                print(high_risk.to_string(index=False))
+
+        elif choice == "9":
+
+            perform_numpy_analysis(df)
+
+        elif choice == "10":
+
+            perform_pandas_analysis(df)
+
+        elif choice == "11":
+
+            demonstrate_data_structures()
+
+        elif choice == "12":
+
+            export_report(df)
+
+        elif choice == "0":
+
+            df.to_csv("upi_transactions.csv", index=False)
+
+            print("\nApplication closed successfully!")
+
+            break
+
+        else:
+
+            print("Invalid choice! Please try again.")
+
+        input("\nPress Enter to continue...")
+
+
+# ============================================================
+# APPLICATION ENTRY POINT
+# ============================================================
+
+if __name__ == "__main__":
+
+    main()
