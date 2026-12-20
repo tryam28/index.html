@@ -1,0 +1,87 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Registration Form</title>
+</head>
+<body>
+    <h1 align="center">Student Registration Form</h1>
+    <hr><br>
+
+    <form method="post" action="submit.html" align="center">
+        <div style="text-align: center;">
+            <label for="Full Name">Full Name:</label>
+            <input type="text" name="Full Name" placeholder="Enter Your Full Name" required>
+        </div>
+        <br>
+
+        <div style="text-align: center;">
+            <label for="Email">Email:</label>
+            <input type="email" name="Email" placeholder="Enter Your Email" required>
+        </div>
+        <br>
+
+        <div style="text-align: center;">
+            <label for="Phone Number">Phone Number:</label>
+            <input type="tel" name="Phone Number" placeholder="Enter Your Phone Number" required>
+        </div>
+        <br>
+
+        <div style="text-align: center;">
+            <label for="Gender">Gender:</label>
+            <input type="radio" name="Gender" value="Male" required> Male
+            <input type="radio" name="Gender" value="Female" required> Female
+            <input type="radio" name="Gender" value="other" required> Other
+        </div>
+        <br>
+
+        <div style="text-align: center;">
+            <label for="Course">Course:</label>
+            <select name="Course" required>
+                <option value="">Select Course</option>
+                <option value="B.Tech">B.Tech</option>
+                <option value="M.Tech">M.Tech</option>
+                <option value="MBA">MBA</option>
+                <option value="BBA">BBA</option>
+            </select>
+        </div>
+        <br>
+
+        <div style="text-align: center;">
+            <label for="Address">Address:</label>
+            <textarea name="Address" placeholder="Enter Your Address" required></textarea>
+        </div>
+        <br>
+
+        <div style="text-align: center;">
+            <label for="Password">Password:</label>
+            <input type="password" name="Password" placeholder="Enter Your Password" required>
+        </div>
+        <br>
+
+        <div style="text-align: center;">
+            <label for="Confirm Password">Confirm Password:</label>
+            <input type="password" name="Confirm Password" placeholder="Confirm Your Password" required>
+        </div>
+        <br>
+
+        <div style="text-align: center;">
+            <input type="submit" value="Submit">
+            <input type="reset" value="Reset">
+        </div>
+        <br>
+    </form>
+
+    <br><br><br><br><br>
+
+    <footer style="width: 100%; clear: both; display: block; text-align: center; margin-top: 30px;">
+        <p>&copy; 2026 Tryambakeshwar Tripathi. All rights reserved.</p>
+        <p>Name: - Tryambakeshwar Tripathi</p>
+        <p>Section: - CSE-14</p>
+        <p>Adm. No. 2026B01010241</p>
+    </footer>
+
+</body>
+</html>
